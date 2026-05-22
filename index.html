@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC 204 — Save Your City: 1900–2020 Simulation</title>
+<style>
+  :root{
+    --bg:#FFFFFF; --bg2:#F7F5EF; --bg-info:#E6F1FB; --bg-succ:#EAF3DE; --bg-warn:#FAEEDA; --bg-danger:#FCEBEB;
+    --ink:#1F2D1F; --ink2:#6B6B6B; --ink-info:#0C447C; --ink-succ:#3B6D11; --ink-warn:#854F0B; --ink-danger:#A32D2D;
+    --border:rgba(44,95,45,0.18); --border2:rgba(44,95,45,0.32);
+    --r-md:8px; --r-lg:12px; --serif:'Cormorant Garamond',Georgia,serif; --sans:'Helvetica Neue',Helvetica,Arial,sans-serif; --forest:#2C5F2D;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--sans);background:linear-gradient(135deg,#F5F1E6 0%,#EEEAE0 100%);min-height:100vh;padding:24px 16px;color:var(--ink);}
+  .container{max-width:960px;margin:0 auto;}
+  .head{text-align:center;margin-bottom:16px;}
+  .head h1{font-family:var(--serif);font-size:32px;font-weight:500;color:var(--forest);margin:0;}
+  .head p{font-size:13px;color:var(--ink2);font-style:italic;margin:6px 0 0;}
+  .deck{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:1.5rem 1.75rem;box-shadow:0 2px 16px rgba(44,95,45,0.06);}
+  .eyebrow{font-size:11px;color:var(--ink2);font-style:italic;margin:0 0 0.4rem;text-transform:uppercase;letter-spacing:0.05em;}
+  h2{font-family:var(--serif);font-size:22px;font-weight:500;color:var(--forest);margin:0 0 0.4rem;}
+  .intro{font-size:13px;line-height:1.6;color:var(--ink2);background:var(--bg2);padding:12px 14px;border-radius:var(--r-md);border-left:2px solid var(--forest);margin:0.4rem 0 1.25rem;}
+  .sim-top{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start;}
+  @media(max-width:720px){.sim-top{grid-template-columns:1fr;}}
+  .chart-wrap{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--r-md);padding:12px;}
+  .chart-wrap canvas{width:100%;height:240px;display:block;}
+  .statepanel{display:flex;flex-direction:column;gap:8px;}
+  .stat{padding:8px 10px;border:0.5px solid var(--border);border-radius:var(--r-md);background:var(--bg2);}
+  .stat .lbl{font-size:11px;color:var(--ink2);}
+  .stat .val{font-size:20px;font-weight:600;font-family:var(--serif);}
+  .loopbadge{padding:8px 12px;border-radius:var(--r-md);font-size:12px;font-weight:600;text-align:center;}
+  .loopbadge.vicious{background:var(--bg-danger);color:var(--ink-danger);}
+  .loopbadge.virtuous{background:var(--bg-succ);color:var(--ink-succ);}
+  .loopbadge.neutral{background:var(--bg2);color:var(--ink2);}
+  .decade-box{margin:1rem 0;padding:12px 14px;background:var(--bg-info);border-radius:var(--r-md);border-left:2px solid var(--ink-info);}
+  .decade-box .yr{font-family:var(--serif);font-size:20px;color:var(--ink-info);font-weight:600;}
+  .decade-box .ev{font-size:13px;line-height:1.5;margin-top:4px;}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0.8rem 0;}
+  @media(max-width:600px){.choices{grid-template-columns:1fr;}}
+  .choice-btn{padding:12px 14px;border:0.5px solid var(--border2);border-radius:var(--r-md);background:var(--bg);cursor:pointer;font-family:inherit;text-align:left;font-size:13px;transition:all 0.15s;}
+  .choice-btn:hover{background:var(--bg2);border-color:var(--forest);}
+  .choice-btn .ct{font-weight:600;font-size:14px;display:block;margin-bottom:2px;}
+  .choice-btn .cd{font-size:11px;color:var(--ink2);line-height:1.4;}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:0.5rem;}
+  button.primary{background:var(--forest);color:white;border:none;border-radius:var(--r-md);padding:11px 22px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;}
+  button.ghost{background:transparent;border:0.5px solid var(--border2);border-radius:var(--r-md);padding:11px 18px;font-size:13px;cursor:pointer;font-family:inherit;color:var(--ink);}
+  .verdict{margin-top:1rem;padding:14px 16px;border-radius:var(--r-md);font-size:14px;line-height:1.55;display:none;}
+  .verdict.show{display:block;}
+  .verdict.win{background:var(--bg-succ);border-left:2px solid var(--ink-succ);}
+  .verdict.mid{background:var(--bg-warn);border-left:2px solid var(--ink-warn);}
+  .verdict.lose{background:var(--bg-danger);border-left:2px solid var(--ink-danger);}
+  .reflect{margin-top:1.25rem;padding:14px 16px;background:var(--bg2);border-radius:var(--r-md);}
+  .reflect h3{font-size:14px;font-weight:600;margin:0 0 0.5rem;}
+  textarea{width:100%;min-height:60px;font-family:inherit;font-size:13px;padding:8px 10px;border:0.5px solid var(--border);border-radius:var(--r-md);background:var(--bg);color:var(--ink);resize:vertical;}
+  .footer{text-align:center;font-size:11px;color:var(--ink2);margin-top:18px;font-style:italic;}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="head">
+<h1>Save Your City: 1900–2020</h1>
+<p>A reinforcing-loop simulation · SOC 204 Chapter 3 · Prof. Jenika T. Scott</p>
+</div>
+
+<div class="deck">
+<p class="eyebrow">Activity · 15–20 minutes</p>
+<h2>You inherit a booming industrial city in 1900. Can it survive the century?</h2>
+<p class="intro">Each decade, an event from Chapter 3 hits your city and you make ONE choice. Watch the central-city population curve — and the loop indicator. Beware the decentralization spiral: build too many highways and you'll feed a reinforcing decline loop (the Cleveland/Detroit path). Invest in connected downtown revival and you can flip it into a virtuous loop (the New York/Boston path). There's no single right answer — but the loops are real.</p>
+
+<div class="sim-top">
+<div class="chart-wrap">
+<canvas id="chart" width="560" height="240"></canvas>
+</div>
+<div class="statepanel">
+<div class="stat"><div class="lbl">Year</div><div class="val" id="s-year">1900</div></div>
+<div class="stat"><div class="lbl">Central-city population</div><div class="val" id="s-pop">250,000</div></div>
+<div class="stat"><div class="lbl">Tax base health</div><div class="val" id="s-tax">Strong</div></div>
+<div class="loopbadge neutral" id="s-loop">Loop: not yet spinning</div>
+</div>
+</div>
+
+<div class="decade-box" id="decade">
+<div class="yr" id="d-year">1900</div>
+<div class="ev" id="d-event">Your city is the picture of the Great Metropolis era — skyscrapers rising, immigrants arriving, factories humming. Press Start to play the century.</div>
+</div>
+
+<div class="choices" id="choices"></div>
+
+<div class="actions">
+<button class="primary" id="main-btn" onclick="startSim()">▶ Start in 1900</button>
+<button class="ghost" onclick="resetSim()">Reset</button>
+</div>
+
+<div class="verdict" id="verdict"></div>
+
+<div class="reflect">
+<h3>For your breakout (after you play twice)</h3>
+<ol style="font-size:13px;line-height:1.7;margin:0.3rem 0 0.6rem;padding-left:1.25rem;">
+<li>Which single choice tipped your city into the reinforcing decline loop?</li>
+<li>What broke the loop — or what would have, if anything?</li>
+<li>Which real Chapter 3 city did your run most resemble: Cleveland, Detroit, New York, or Boston?</li>
+<li>Was your collapse caused from inside (disinvestment) or outside (suburban pull, highway policy)?</li>
+</ol>
+<textarea placeholder="Your notes — screenshot your curve into your Canva frame."></textarea>
+</div>
+</div>
+
+<p class="footer">SOC 204 Urban Sociology · Summer I 2026 · Essex County College · Decade events drawn from Macionis &amp; Parrillo, Cities and Urban Life (8th ed., Ch. 3): the streetcar suburb, the automobile, Levittown &amp; suburban fever, interstate highways, white flight &amp; tax-base erosion, the 1960s urban crisis, Banfield's revival thesis, post-industrial high-tech, and gentrification.</p>
+
+</div>
+
+<script>
+const cvs=document.getElementById('chart');
+const ctx=cvs.getContext('2d');
+
+const DECADES=[
+  {yr:1900, ev:"The streetcar suburb is taking off. Real-estate speculators are building tracts at trolley stations on your outskirts.",
+   choices:[
+     {t:"Extend the trolley lines outward",d:"Convenient — but it lets the middle class start moving out.",pop:0.04,tax:0,flight:0.10},
+     {t:"Invest in dense downtown housing",d:"Keep people close to the core and the tax base concentrated.",pop:0.06,tax:0.10,flight:-0.05}
+   ]},
+  {yr:1920, ev:"The Great Migration is here — 600,000 African Americans heading north, plus millions of immigrants. Your city is bursting.",
+   choices:[
+     {t:"Build tenements fast for profit",d:"Houses everyone — but overcrowding and disease will hurt quality of life.",pop:0.12,tax:0.05,flight:0.05},
+     {t:"Invest in sanitation + fair housing",d:"Slower growth, healthier city, stronger long-term loop.",pop:0.08,tax:0.08,flight:-0.05}
+   ]},
+  {yr:1945, ev:"WWII is over. GIs are home, the baby boom is starting, and Levittown-style suburbs beckon. 'Suburban fever' is rising.",
+   choices:[
+     {t:"Approve massive suburban tracts",d:"Easy growth for the region — but it pulls your tax base out of the core.",pop:-0.02,tax:-0.05,flight:0.20},
+     {t:"Reinvest in the central city",d:"Resist the pull. Keep families and businesses downtown.",pop:0.05,tax:0.10,flight:-0.05}
+   ]},
+  {yr:1956, ev:"The federal government offers to fund interstate highways straight through your city. This is the decentralization accelerant.",
+   choices:[
+     {t:"Build the highways through downtown",d:"Cars win — but highways gut neighborhoods and speed up white flight. The R-loop spins up.",pop:-0.08,tax:-0.12,flight:0.30},
+     {t:"Route highways around; fund transit",d:"Protect the core. Keep the loop from accelerating.",pop:0.02,tax:0.05,flight:-0.05}
+   ]},
+  {yr:1965, ev:"The urban crisis. Industry is leaving, the middle class is gone, services are strained, tensions are high. This is the make-or-break decade.",
+   choices:[
+     {t:"Do nothing — wait it out (Banfield)",d:"Banfield said cities self-heal. Risky: the reinforcing loop may run unchecked first.",pop:-0.12,tax:-0.10,flight:0.15},
+     {t:"Launch a connected downtown plan",d:"Costly, but the only way to break a reinforcing decline loop is connected, sustained investment.",pop:0.01,tax:0.08,flight:-0.10}
+   ]},
+  {yr:1985, ev:"The post-industrial economy is emerging. High-tech and white-collar firms are looking for places to locate.",
+   choices:[
+     {t:"Court high-tech + white-collar firms",d:"Renovate the structures heavy industry left behind. A virtuous loop can begin.",pop:0.06,tax:0.15,flight:-0.10},
+     {t:"Chase one big isolated megaproject",d:"A casino or stadium — but stand-alone projects ignore the clustering that makes cities work (the Cleveland mistake).",pop:0.01,tax:0.02,flight:0.02}
+   ]},
+  {yr:2010, ev:"Gentrification is reshaping older neighborhoods. Young professionals want in. But displacement is real.",
+   choices:[
+     {t:"Encourage gentrification fully",d:"Population and tax base rise — but two unequal labor markets form, and longtime residents are displaced.",pop:0.07,tax:0.15,flight:-0.05},
+     {t:"Revive WITH affordability rules",d:"Slower tax growth, but a more stable, connected, equitable revival.",pop:0.05,tax:0.10,flight:-0.10}
+   ]}
+];
+
+let state={dIdx:-1, pop:250000, tax:0.6, flight:0.0, history:[[1900,250000]], started:false};
+
+function fit(){const r=cvs.getBoundingClientRect();const dpr=window.devicePixelRatio||1;cvs.width=r.width*dpr;cvs.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
+function draw(){
+  fit();
+  const w=cvs.getBoundingClientRect().width,h=cvs.getBoundingClientRect().height;
+  ctx.clearRect(0,0,w,h);
+  const padL=52,padR=14,padT=14,padB=28;
+  const iw=w-padL-padR, ih=h-padT-padB;
+  const maxV=900000, minYr=1900, maxYr=2020;
+  ctx.strokeStyle="#444";ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,padT);ctx.lineTo(padL,padT+ih);ctx.lineTo(padL+iw,padT+ih);ctx.stroke();
+  ctx.fillStyle="#888";ctx.font="10px Helvetica";ctx.textAlign="right";
+  for(let g=0;g<=3;g++){const yv=Math.round(maxV*g/3);const yp=padT+ih-(yv/maxV)*ih;ctx.fillText((yv/1000)+"K",padL-5,yp+3);ctx.strokeStyle="#EEE";ctx.beginPath();ctx.moveTo(padL,yp);ctx.lineTo(padL+iw,yp);ctx.stroke();}
+  ctx.textAlign="center";
+  [1900,1940,1980,2020].forEach(yr=>{const xp=padL+((yr-minYr)/(maxYr-minYr))*iw;ctx.fillStyle="#888";ctx.fillText(yr,xp,padT+ih+15);});
+  // line
+  ctx.strokeStyle="#1F3864";ctx.lineWidth=2.5;ctx.beginPath();
+  state.history.forEach((p,i)=>{const xp=padL+((p[0]-minYr)/(maxYr-minYr))*iw;const yp=padT+ih-(p[1]/maxV)*ih;if(i===0)ctx.moveTo(xp,yp);else ctx.lineTo(xp,yp);});
+  ctx.stroke();
+  // current point
+  const last=state.history[state.history.length-1];
+  const lx=padL+((last[0]-minYr)/(maxYr-minYr))*iw, ly=padT+ih-(last[1]/maxV)*ih;
+  ctx.fillStyle="#1F3864";ctx.beginPath();ctx.arc(lx,ly,3.5,0,7);ctx.fill();
+}
+
+function updatePanel(){
+  document.getElementById('s-year').textContent = state.history[state.history.length-1][0];
+  document.getElementById('s-pop').textContent = Math.round(state.pop).toLocaleString();
+  const taxLbl = state.tax>0.55?'Strong':state.tax>0.35?'Strained':state.tax>0.2?'Weak':'Collapsing';
+  document.getElementById('s-tax').textContent = taxLbl;
+  const loop=document.getElementById('s-loop');
+  if(state.flight>0.25){loop.className='loopbadge vicious';loop.textContent='Loop: VICIOUS (R) — decline feeds decline';}
+  else if(state.flight< -0.05){loop.className='loopbadge virtuous';loop.textContent='Loop: VIRTUOUS (R) — growth feeds growth';}
+  else{loop.className='loopbadge neutral';loop.textContent='Loop: roughly balanced (B)';}
+}
+
+function renderDecade(){
+  const d=DECADES[state.dIdx];
+  document.getElementById('d-year').textContent=d.yr;
+  document.getElementById('d-event').textContent=d.ev;
+  const cz=document.getElementById('choices');
+  cz.innerHTML='';
+  d.choices.forEach((c,i)=>{
+    const b=document.createElement('button');
+    b.className='choice-btn';
+    b.innerHTML='<span class="ct">'+c.t+'</span><span class="cd">'+c.d+'</span>';
+    b.onclick=()=>applyChoice(c,d);
+    cz.appendChild(b);
+  });
+}
+
+function applyChoice(c,d){
+  state.flight += c.flight;
+  state.tax = Math.max(0.05, Math.min(1, state.tax + c.tax));
+  // population change = base choice effect + compounding flight pressure (the reinforcing loop)
+  const loopDrag = state.flight>0 ? -state.flight*0.6 : -state.flight*0.4;
+  const growth = c.pop + loopDrag;
+  state.pop = Math.max(60000, state.pop*(1+growth));
+  const nextYr = (state.dIdx+1<DECADES.length)? DECADES[state.dIdx+1].yr : 2020;
+  state.history.push([d.yr, Math.round(state.pop)]);
+  // interpolate to next decade marker for a smoother curve
+  state.history.push([Math.round((d.yr+nextYr)/2), Math.round(state.pop)]);
+  draw();updatePanel();
+  state.dIdx++;
+  if(state.dIdx>=DECADES.length){ endSim(); }
+  else { renderDecade(); }
+}
+
+function startSim(){
+  state={dIdx:0, pop:250000, tax:0.6, flight:0.0, history:[[1900,250000]], started:true};
+  document.getElementById('verdict').className='verdict';
+  document.getElementById('main-btn').style.display='none';
+  draw();updatePanel();renderDecade();
+}
+function resetSim(){
+  state={dIdx:-1, pop:250000, tax:0.6, flight:0.0, history:[[1900,250000]], started:false};
+  document.getElementById('choices').innerHTML='';
+  document.getElementById('d-year').textContent='1900';
+  document.getElementById('d-event').textContent="Your city is the picture of the Great Metropolis era — skyscrapers rising, immigrants arriving, factories humming. Press Start to play the century.";
+  document.getElementById('main-btn').style.display='inline-block';
+  document.getElementById('main-btn').textContent='▶ Start in 1900';
+  document.getElementById('verdict').className='verdict';
+  draw();updatePanel();
+}
+
+function endSim(){
+  state.history.push([2020, Math.round(state.pop)]);
+  draw();updatePanel();
+  document.getElementById('choices').innerHTML='';
+  document.getElementById('d-event').textContent="The century is over. Here's what your city became.";
+  document.getElementById('d-year').textContent='2020';
+  const v=document.getElementById('verdict');
+  const pop=state.pop;
+  if(pop>500000 && state.flight<0){
+    v.className='verdict win show';
+    v.innerHTML='<strong>The New York / Boston path.</strong> Your city ended at '+Math.round(pop).toLocaleString()+' and flipped the reinforcing loop into a VIRTUOUS cycle — connected downtown investment, high-tech jobs, and revival drew people back. You broke the decentralization spiral before it ran away.';
+  } else if(pop>250000){
+    v.className='verdict mid show';
+    v.innerHTML='<strong>A survivor — barely.</strong> Your city ended at '+Math.round(pop).toLocaleString()+'. It took damage from the decentralization loop but stabilized. Like many real cities, it neither collapsed nor fully revived. What single choice would you change?';
+  } else {
+    v.className='verdict lose show';
+    v.innerHTML='<strong>The Cleveland / Detroit path.</strong> Your city ended at '+Math.round(pop).toLocaleString()+' — a steep reinforcing-loop decline. Highways gutted the core, the tax base collapsed, services were cut, and people kept leaving. The R-loop ran unchecked. This happened to real cities — Cleveland fell from 900,000 (1950) to under 374,000.';
+  }
+}
+
+window.startSim=startSim;window.resetSim=resetSim;
+fit();draw();updatePanel();
+window.addEventListener('resize',()=>{draw();});
+</script>
+</body>
+</html>
